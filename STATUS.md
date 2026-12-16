@@ -4,7 +4,7 @@ This file records, with dates, what has and has not been exercised outside
 the local test suite. It is not part of the release archives; update it when
 something changes.
 
-As of 2026-11-26:
+As of 2026-12-15:
 
 - **Unit, protocol, injection-corpus and built-binary tests** (`make test`,
   `go test -race ./...`) pass locally.
@@ -38,7 +38,7 @@ As of 2026-11-26:
   checksums match, the macOS binary prints `v0.1.1`, and the image
   `ghcr.io/astawiany/k8s-mcp` verifies by digest (`sha256:099204d9...cbfa`)
   and is readable anonymously. Use `v0.1.1` rather than `v0.1.0`.
-- **Acceptance run** (a Claude Code session troubleshooting a deliberately
-  broken workload in the fleet-in-a-repo fleet): not yet done.
+- **Acceptance run** (2026-12-15): passed, one run with one model; summary and
+  limits in [docs/examples/stuck-rollout.md](docs/examples/stuck-rollout.md).
 - **Behavioural eval** (`test/injection/eval/`): not yet run against a real
   model and cluster. Results will be recorded here with model and date.

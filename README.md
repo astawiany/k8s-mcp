@@ -82,6 +82,7 @@ kubeconfig that holds only the contexts you want to expose.
 | `draft_issue` | a redacted ticket draft from a finding; no network call, never files anything |
 
 Inputs, outputs, limits and refusals of each tool: [docs/tools.md](docs/tools.md).
+An example run: [docs/examples/stuck-rollout.md](docs/examples/stuck-rollout.md).
 
 ## Safety summary
 
