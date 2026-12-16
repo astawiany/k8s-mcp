@@ -10,6 +10,11 @@ For the reasons behind the limits and the redaction rules, see
 
 ## Common rules
 
+Each tool has a title and MCP annotations: `readOnlyHint` and
+`idempotentHint` true, `destructiveHint` false, and `openWorldHint` true except
+for `list_contexts` and `draft_issue`, which call no cluster. They are hints
+for the client; the read-only guarantee comes from the server's code and RBAC.
+
 **Read-only.** No tool creates, changes or deletes anything. The cluster
 client interface has read methods only (`get`, `list`, log and metrics
 reads), and tests fail if a mutating method appears or a tool outside the

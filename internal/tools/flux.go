@@ -79,7 +79,8 @@ type fluxOut struct {
 
 func registerFlux(s *server.Server) {
 	server.Register(s, &mcp.Tool{
-		Name: "flux_status",
+		Name:  "flux_status",
+		Title: "Flux status",
 		Description: "Health of Flux CD objects (kinds default to Kustomization, HelmRelease, GitRepository, " +
 			"HelmRepository, OCIRepository; HelmChart and Bucket are also accepted). Returns per object: " +
 			"ready, reason, message, revision, suspended, stalled, dependsOn, unhealthy first. blockedBy lists " +

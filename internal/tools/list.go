@@ -52,7 +52,8 @@ type listOut struct {
 
 func registerList(s *server.Server) {
 	server.Register(s, &mcp.Tool{
-		Name: "list_resources",
+		Name:  "list_resources",
+		Title: "List resources",
 		Description: "List objects of any kind as compact rows {namespace, name, age, status}. status is a short " +
 			"derived string when the kind has one (Pod: phase or container reason plus ready/total; Deployment, " +
 			"StatefulSet, ReplicaSet, DaemonSet: ready/desired; Node: Ready/NotReady; Job: Complete/Failed/Running; " +

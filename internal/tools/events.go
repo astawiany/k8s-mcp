@@ -51,7 +51,8 @@ type eventsOut struct {
 
 func registerEvents(s *server.Server) {
 	server.Register(s, &mcp.Tool{
-		Name: "get_events",
+		Name:  "get_events",
+		Title: "Recent events",
 		Description: "List core/v1 events seen in the last sinceMinutes (default 60, at most 1440), optionally " +
 			"only in one namespace, only about one kind and/or object name, or only warnings. Each event is " +
 			"{type, reason, message, object (Kind/name), namespace, count, firstSeen, lastSeen, warning}. " +

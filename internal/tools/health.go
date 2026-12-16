@@ -73,7 +73,8 @@ type healthOut struct {
 
 func registerHealth(s *server.Server) {
 	server.Register(s, &mcp.Tool{
-		Name: "workload_health",
+		Name:  "workload_health",
+		Title: "Workload health",
 		Description: "Health of one Deployment, StatefulSet or DaemonSet: rollout counts, per-pod status and " +
 			"findings with a cause (CrashLoopBackOff, OOMKilled with the memory limit, ImagePullBackOff, " +
 			"unschedulable, failing readiness, ProgressDeadlineExceeded, evicted, config errors). Pods are " +

@@ -24,7 +24,8 @@ type objectIn struct {
 
 func registerGet(s *server.Server) {
 	server.Register(s, &mcp.Tool{
-		Name: "get_resource",
+		Name:  "get_resource",
+		Title: "Get resource",
 		Description: "Get one object of any kind as JSON, status included, metadata.managedFields removed. " +
 			"Credential-looking values are masked (env values, probe headers and command flags with credential " +
 			"names or token shapes, Secrets embedded in annotations such as last-applied-configuration). " +

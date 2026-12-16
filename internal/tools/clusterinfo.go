@@ -53,7 +53,8 @@ const (
 
 func registerClusterInfo(s *server.Server) {
 	server.Register(s, &mcp.Tool{
-		Name: "cluster_info",
+		Name:  "cluster_info",
+		Title: "Cluster summary",
 		Description: "Summarise one cluster: server version, node counts (total, ready, names of not-ready nodes; " +
 			"at most 200 names are listed, then truncated=true; at most 10000 nodes are counted) and whether " +
 			"metrics-server, Flux and Gateway API are served. A node with no Ready condition counts as not ready. " +

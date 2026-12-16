@@ -29,7 +29,10 @@ type draftIssueIn struct {
 
 func registerDraftIssue(s *server.Server) {
 	server.Register(s, &mcp.Tool{
-		Name: "draft_issue",
+		Name:  "draft_issue",
+		Title: "Draft issue",
+		// It never calls a cluster.
+		Annotations: &mcp.ToolAnnotations{OpenWorldHint: new(bool)},
 		Description: "Build a ticket draft {summary, description (markdown), labels, warnings} from a finding. " +
 			"This tool makes NO network calls and never talks to Jira or any ticketing system: hand the draft to " +
 			"the user's ticketing MCP server yourself to file it. Input: title (max 120), severity " +

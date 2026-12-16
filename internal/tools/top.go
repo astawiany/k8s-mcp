@@ -51,7 +51,8 @@ type topOut struct {
 
 func registerTop(s *server.Server) {
 	server.Register(s, &mcp.Tool{
-		Name: "top",
+		Name:  "top",
+		Title: "Resource usage",
 		Description: "Current CPU and memory usage from the metrics API (metrics-server), like kubectl top. " +
 			"scope nodes or pods (pods optionally in one namespace). Rows {name, namespace, cpu, memory, " +
 			"cpuMillicores, memoryBytes} sorted by CPU, highest first; pod rows add cpuPercentOfRequests and " +
