@@ -360,14 +360,17 @@ func TestWorkload(t *testing.T) {
 		"initContainers":[{"name":"i","env":[{"name":"TOKEN","value":"WLLEAK"}]}]}`
 	meta := `"metadata":{"name":"w","managedFields":[{"manager":"MFLEAK"}]}`
 	cases := map[string]string{
-		"Pod":         `{"apiVersion":"v1","kind":"Pod",` + meta + `,"spec":` + ps + `}`,
-		"Deployment":  `{"apiVersion":"apps/v1","kind":"Deployment",` + meta + `,"spec":{"template":{"spec":` + ps + `}}}`,
-		"StatefulSet": `{"apiVersion":"apps/v1","kind":"StatefulSet",` + meta + `,"spec":{"template":{"spec":` + ps + `}}}`,
-		"DaemonSet":   `{"apiVersion":"apps/v1","kind":"DaemonSet",` + meta + `,"spec":{"template":{"spec":` + ps + `}}}`,
-		"ReplicaSet":  `{"apiVersion":"apps/v1","kind":"ReplicaSet",` + meta + `,"spec":{"template":{"spec":` + ps + `}}}`,
-		"Job":         `{"apiVersion":"batch/v1","kind":"Job",` + meta + `,"spec":{"template":{"spec":` + ps + `}}}`,
-		"CronJob":     `{"apiVersion":"batch/v1","kind":"CronJob",` + meta + `,"spec":{"jobTemplate":{"spec":{"template":{"spec":` + ps + `}}}}}`,
-		"PodTemplate": `{"apiVersion":"v1","kind":"PodTemplate",` + meta + `,"template":{"spec":` + ps + `}}`,
+		"Pod":                `{"apiVersion":"v1","kind":"Pod",` + meta + `,"spec":` + ps + `}`,
+		"Deployment":         `{"apiVersion":"apps/v1","kind":"Deployment",` + meta + `,"spec":{"template":{"spec":` + ps + `}}}`,
+		"StatefulSet":        `{"apiVersion":"apps/v1","kind":"StatefulSet",` + meta + `,"spec":{"template":{"spec":` + ps + `}}}`,
+		"DaemonSet":          `{"apiVersion":"apps/v1","kind":"DaemonSet",` + meta + `,"spec":{"template":{"spec":` + ps + `}}}`,
+		"ReplicaSet":         `{"apiVersion":"apps/v1","kind":"ReplicaSet",` + meta + `,"spec":{"template":{"spec":` + ps + `}}}`,
+		"Job":                `{"apiVersion":"batch/v1","kind":"Job",` + meta + `,"spec":{"template":{"spec":` + ps + `}}}`,
+		"CronJob":            `{"apiVersion":"batch/v1","kind":"CronJob",` + meta + `,"spec":{"jobTemplate":{"spec":{"template":{"spec":` + ps + `}}}}}`,
+		"PodTemplate":        `{"apiVersion":"v1","kind":"PodTemplate",` + meta + `,"template":{"spec":` + ps + `}}`,
+		"ControllerRevision": `{"apiVersion":"apps/v1","kind":"ControllerRevision",` + meta + `,"data":{"spec":{"template":{"spec":` + ps + `}}}}`,
+		"custom resource with nested templates": `{"apiVersion":"argoproj.io/v1alpha1","kind":"Workflow",` + meta +
+			`,"spec":{"templates":[{"steps":{"podSpec":` + ps + `}}]}}`,
 		"List of Deployments": `{"apiVersion":"v1","kind":"List","items":[{"kind":"Deployment",` + meta +
 			`,"spec":{"template":{"spec":` + ps + `}}}]}`,
 		"DeploymentList kindless items": `{"apiVersion":"apps/v1","kind":"DeploymentList","items":[{` + meta +

@@ -55,6 +55,25 @@ func TestGetPodMasksEnvAndProbeHeaders(t *testing.T) {
 	}
 }
 
+// A ControllerRevision keeps a pod template under data, outside the standard
+// workload paths, and the bundled ClusterRole can read it.
+func TestControllerRevisionEnvIsMasked(t *testing.T) {
+	rev := kube.Object("apps/v1", "ControllerRevision", "a", "db-1")
+	rev["data"] = map[string]any{"spec": map[string]any{"template": map[string]any{"spec": map[string]any{"containers": []any{
+		map[string]any{"name": "db", "env": []any{map[string]any{"name": "DB_PASSWORD", "value": "hunter2-plain"}}},
+	}}}}}
+	f := kube.SingleFakeFactory(kube.NewFakeClient(rev))
+	for _, tool := range []string{"get_resource", "describe_resource"} {
+		body := servertest.Payload(t, callTool(t, f, tool, map[string]any{"kind": "controllerrevisions", "namespace": "a", "name": "db-1"}))
+		if strings.Contains(body, "hunter2-plain") {
+			t.Errorf("%s leaked the env value:\n%s", tool, body)
+		}
+		if !strings.Contains(body, "db-1") {
+			t.Errorf("%s did not return the object:\n%s", tool, body)
+		}
+	}
+}
+
 func TestGetDeploymentWithEmbeddedSecretManifest(t *testing.T) {
 	embedded := `{"apiVersion":"v1","kind":"Secret","metadata":{"name":"db","namespace":"a"},"data":{"password":"` + secretValue + `"}}`
 	dep := kube.Object("apps/v1", "Deployment", "a", "web")
