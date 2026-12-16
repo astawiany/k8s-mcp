@@ -38,14 +38,20 @@ As of 2026-12-16:
   checksums match, the macOS binary prints `v0.1.1`, and the image
   `ghcr.io/astawiany/k8s-mcp` verifies by digest (`sha256:099204d9...cbfa`)
   and is readable anonymously.
+- **Release `v0.1.3`** (2026-12-16): fixes env values being returned unmasked
+  from `ControllerRevision` objects in `v0.1.0` to `v0.1.2`. Both `release`
+  Environment approvals given by the owner. Verified with public access only:
+  the signatures of `SHA256SUMS` and all four archives verify with the identity
+  `.../release.yml@refs/tags/v0.1.3`, the checksums match, the macOS arm64
+  binary reports `v0.1.3`, and the image signature verifies by digest
+  (`sha256:da1aa2b1...eb62`). Use `v0.1.3`.
 - **Release `v0.1.2`** (2026-12-16): Go 1.26.12 and `golang.org/x/net` v0.64.0,
   for GO-2026-7049, -7051 and -7052. Both `release` Environment approvals given
   by the owner. Verified with public access only: the signatures of
   `SHA256SUMS` and all four archives verify with the identity
   `.../release.yml@refs/tags/v0.1.2`, the checksums match, the macOS arm64
   binary reports `v0.1.2`, go1.26.12 and `x/net` v0.64.0, and the image
-  signature verifies by digest (`sha256:9dcc736d...3711f`). Use `v0.1.2`; the
-  earlier releases were built with versions that have known advisories.
+  signature verifies by digest (`sha256:9dcc736d...3711f`).
 - **Acceptance run** (2026-12-15): passed, one run with one model; summary and
   limits in [docs/examples/stuck-rollout.md](docs/examples/stuck-rollout.md).
 - **Behavioural eval** (`test/injection/eval/`): not yet run against a real
