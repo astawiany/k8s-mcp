@@ -51,11 +51,33 @@ func Register[In any](s *Server, t *mcp.Tool, cap Capability, h func(ctx context
 	s.mu.Unlock()
 
 	name := t.Name
-	mcp.AddTool[In, any](s.mcp, t, func(ctx context.Context, _ *mcp.CallToolRequest, in In) (*mcp.CallToolResult, any, error) {
+	mcp.AddTool[In, any](s.mcp, annotated(t, cap), func(ctx context.Context, _ *mcp.CallToolRequest, in In) (*mcp.CallToolResult, any, error) {
 		// The handler's value never reaches the SDK: only the wrapper's
 		// result does, and Out is always nil so the SDK adds nothing.
 		return call(ctx, name, func(ctx context.Context) (any, error) { return h(ctx, s.factory, in) }), nil, nil
 	})
+}
+
+// annotated returns a copy of t carrying the hints clients use to approve
+// calls. A read tool is read-only, idempotent and not destructive; it talks to
+// an outside system unless its declaration sets OpenWorldHint to false.
+func annotated(t *mcp.Tool, cap Capability) *mcp.Tool {
+	c := *t
+	var a mcp.ToolAnnotations
+	if t.Annotations != nil {
+		a = *t.Annotations
+	}
+	a.Title = t.Title
+	if cap == CapRead {
+		destructive := false
+		a.ReadOnlyHint, a.IdempotentHint, a.DestructiveHint = true, true, &destructive
+	}
+	if a.OpenWorldHint == nil {
+		open := true
+		a.OpenWorldHint = &open
+	}
+	c.Annotations = &a
+	return &c
 }
 
 // Tools returns the registered tools sorted by name.

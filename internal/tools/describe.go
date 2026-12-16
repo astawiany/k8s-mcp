@@ -36,7 +36,8 @@ type describeOut struct {
 
 func registerDescribe(s *server.Server) {
 	server.Register(s, &mcp.Tool{
-		Name: "describe_resource",
+		Name:  "describe_resource",
+		Title: "Describe resource",
 		Description: "Describe one object like kubectl describe: {object, conditions, events}. object keeps " +
 			"only apiVersion, kind, metadata, spec and status (so top-level fields such as ConfigMap data or " +
 			"Role rules are not shown; use get_resource for them): metadata (name, namespace, labels, annotations without last-applied-configuration, " +

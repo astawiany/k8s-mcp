@@ -72,7 +72,8 @@ type logsOut struct {
 
 func registerLogs(s *server.Server) {
 	server.Register(s, &mcp.Tool{
-		Name: "pod_logs",
+		Name:  "pod_logs",
+		Title: "Pod logs",
 		Description: "Read the newest lines of one container's log (tailLines default 200, at most 500; optional " +
 			"sinceSeconds up to 86400; previous=true for the last terminated instance). Returns {namespace, pod, " +
 			"container, previous, log (one string, newest last), lineCount, redactedLines, truncated, note, hidden, " +
