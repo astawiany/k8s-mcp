@@ -1,5 +1,6 @@
 # Gate for pushes to main and pull requests: lint, test, integration (kind), plus a non-required
-# security job. The job ids lint, test and integration are the required status checks that
+# security job. The weekly schedule runs the security job alone, so that a new advisory shows up
+# between pull requests. The job ids lint, test and integration are the required status checks that
 # scripts/protect-branch.sh configures; rename them there too. The security job is deliberately not
 # required (see OPTIONAL_JOBS in scripts/protect-branch.sh): it downloads vulnerability databases at
 # run time, and an upstream outage or a newly published CVE must not block unrelated merges.
@@ -15,12 +16,14 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'  # Mondays 06:17 UTC
 
 permissions:
   contents: read
 
 concurrency:
-  group: validate-${{ github.workflow }}-${{ github.ref }}
+  group: validate-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -29,6 +32,7 @@ env:
 
 jobs:
   lint:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -52,6 +56,7 @@ jobs:
         run: actionlint
 
   test:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     # test/injection alone took 319 s under -race on a fast local machine; runners are slower
     timeout-minutes: 30
@@ -69,6 +74,7 @@ jobs:
   # Real kind cluster through test/integration/run.sh (creates and always deletes k8s-mcp-it).
   # Runs on pull requests too; it needs Docker, which the ubuntu runner provides.
   integration:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

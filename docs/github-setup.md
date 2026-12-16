@@ -20,7 +20,9 @@ artifact digest mismatch by default). cosign, Trivy, BuildKit and the SBOM scann
 ## The validate workflow
 
 Runs on pushes to `main`, on every pull request (including the integration job) and on manual
-dispatch. Superseded pull-request runs are cancelled. Permissions are `contents: read` for the
+dispatch. A weekly schedule (Mondays 06:17 UTC) runs `security` alone, to catch advisories
+published between pull requests; GitHub disables schedules in a public repository after 60 days
+without activity. Superseded pull-request runs are cancelled. Permissions are `contents: read` for the
 whole workflow, every job has a timeout, and no job reads a secret.
 
 | Job | Required | What it does |

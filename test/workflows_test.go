@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -112,6 +113,9 @@ func checkWorkflow(text string) []string {
 			add("missing trigger %s", trig)
 		}
 	}
+	if cron, _ := on["schedule"].([]any); len(cron) != 1 {
+		add("want exactly one schedule entry, got %d", len(cron))
+	}
 	if _, has := wf["concurrency"]; !has {
 		add("no concurrency group")
 	}
@@ -130,6 +134,14 @@ func checkWorkflow(text string) []string {
 	sort.Strings(names)
 	for _, n := range names {
 		job, _ := jobs[n].(map[string]any)
+		// Required jobs skip the weekly run and nothing else; security is never conditional.
+		cond, has := job["if"]
+		switch {
+		case n == "security" && has:
+			add("security job has an if: condition; it must run on every trigger")
+		case slices.Contains(requiredJobs, n) && cond != scheduleSkip:
+			add("job %q if: is %v, want only %q (it must run on pull requests)", n, cond, scheduleSkip)
+		}
 		if _, has := job["timeout-minutes"]; !has {
 			add("job %q has no timeout-minutes", n)
 		}
@@ -171,9 +183,6 @@ func checkWorkflow(text string) []string {
 		}
 	}
 	if integ, _ := jobs["integration"].(map[string]any); integ != nil {
-		if _, has := integ["if"]; has {
-			add("integration job has an if: condition; it must run on pull requests too")
-		}
 		found := false
 		steps, _ := integ["steps"].([]any)
 		for _, st := range steps {
@@ -192,6 +201,9 @@ func checkWorkflow(text string) []string {
 	}
 	return bad
 }
+
+// scheduleSkip is the only condition a required job may carry.
+const scheduleSkip = "github.event_name != 'schedule'"
 
 func TestValidateWorkflowStructure(t *testing.T) {
 	if bad := checkWorkflow(readFileT(t, workflowPath(t))); len(bad) > 0 {
@@ -213,7 +225,10 @@ func TestValidateWorkflowRulesBite(t *testing.T) {
 		{"permissions removed", "permissions:\n  contents: read\n", "", "no workflow-level permissions"},
 		{"event interpolation in run", "run: go test -race ./...", `run: echo "${{ github.event.pull_request.title }}"`, "interpolates"},
 		{"head_ref interpolation in run", "run: go test -race ./...", `run: echo ${{ github.head_ref }}`, "interpolates"},
-		{"integration skipped on PRs", "  integration:\n", "  integration:\n    if: github.event_name != 'pull_request'\n", "must run on pull requests"},
+		{"integration skipped on PRs", "  integration:\n    if: github.event_name != 'schedule'\n", "  integration:\n    if: github.event_name != 'pull_request'\n", "must run on pull requests"},
+		{"test skipped entirely", "  test:\n    if: github.event_name != 'schedule'\n", "  test:\n    if: false\n", `job "test" if:`},
+		{"security conditional", "  security:\n", "  security:\n    if: github.event_name != 'schedule'\n", "must run on every trigger"},
+		{"schedule removed", "  schedule:\n    - cron: '17 6 * * 1'  # Mondays 06:17 UTC\n", "", "exactly one schedule"},
 		{"diagnostics upload not on failure", "if: failure()\n        uses: actions/upload-artifact", "if: always()\n        uses: actions/upload-artifact", "no upload-artifact step"},
 		{"timeout removed from lint", "    timeout-minutes: 15\n", "", "no timeout-minutes"},
 		{"checkout persists credentials", "persist-credentials: false", "persist-credentials: true", "without persist-credentials: false"},
