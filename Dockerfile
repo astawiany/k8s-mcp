@@ -5,7 +5,7 @@
 # release.yml also passes SOURCE_DATE_EPOCH, so a rebuild of the same commit yields the same image
 # config (the scanned image and the pushed image are compared by config digest).
 # Local build: docker build --build-arg VERSION=v0.0.0-dev -t k8s-mcp:dev .
-FROM golang:1.26.11-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab AS build
+FROM golang:1.26.12-alpine@sha256:b82b693a5d1505a9addd21e8ffdd78df3911b2d2189f355418aa5cd13f3a7031 AS build
 ARG VERSION=dev
 ENV CGO_ENABLED=0 GOFLAGS=-mod=readonly GOTOOLCHAIN=local
 WORKDIR /src
