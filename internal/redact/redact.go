@@ -373,7 +373,7 @@ func scrubJSONString(v any, strict bool) any {
 	}
 	orig := deepCopy(parsed)
 	scrubTree(parsed, false)
-	maskWorkloadAny(parsed)
+	maskWorkload(parsed)
 	parsed = failClosedStrings(parsed)
 	if !strict && reflect.DeepEqual(orig, parsed) {
 		return v
@@ -407,42 +407,20 @@ func failClosedStrings(v any) any {
 	return v
 }
 
-// podSpecPaths are the locations of pod specs in workload objects.
-var podSpecPaths = [][]string{
-	{"spec"},
-	{"template", "spec"},
-	{"spec", "template", "spec"},
-	{"spec", "jobTemplate", "spec", "template", "spec"},
-}
-
-func maskWorkloadAny(v any) {
+// maskWorkload masks every pod spec in the tree, found by its container
+// lists rather than by path: templates also sit under ControllerRevision
+// data, List items and custom resources.
+func maskWorkload(v any) {
 	switch t := v.(type) {
 	case map[string]any:
-		maskWorkload(t)
+		maskPodSpec(t)
+		for _, e := range t {
+			maskWorkload(e)
+		}
 	case []any:
 		for _, e := range t {
-			maskWorkloadAny(e)
+			maskWorkload(e)
 		}
-	}
-}
-
-func maskWorkload(m map[string]any) {
-	for _, p := range podSpecPaths {
-		var cur any = m
-		for _, k := range p {
-			mm, ok := cur.(map[string]any)
-			if !ok {
-				cur = nil
-				break
-			}
-			cur = lookup(mm, k)
-		}
-		if spec, ok := cur.(map[string]any); ok {
-			maskPodSpec(spec)
-		}
-	}
-	if items, ok := lookup(m, "items").([]any); ok {
-		maskWorkloadAny(items)
 	}
 }
 

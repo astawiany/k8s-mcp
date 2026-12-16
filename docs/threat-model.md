@@ -154,9 +154,10 @@ Known gaps:
 - Quoted values in shell strings (`sh -c "... --password='abc'"`) and
   header-like strings in ConfigMap data (`Authorization: Bearer <opaque>`)
   can pass.
-- Pod specs are found at the standard paths of built-in workload kinds;
-  pod templates nested elsewhere in CRDs (for example workflow engines) are
-  not walked for env values.
+- Env values are masked in any object with a `containers`,
+  `initContainers` or `ephemeralContainers` list, at any depth. A custom
+  resource that names its container list differently, or holds a single
+  container object (for example some workflow engines), is not covered.
 - A CRD kind named `Secret` outside the core group is not refused by name;
   the backstop still reduces any `kind: Secret` map to metadata.
 - In `flux_status` messages, credentials after `&amp;` or JSON-escaped
