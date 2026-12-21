@@ -359,6 +359,7 @@ can_i_no system:serviceaccount:broken:ns-reader list nodes default
 phase "go test -tags integration"
 # shellcheck disable=SC2086
 K8S_MCP_IT_KUBECONFIG="$KC" \
+	K8S_MCP_IT_NODE_IMAGE="$KIND_NODE_IMAGE" \
 	K8S_MCP_IT_READONLY_KUBECONFIG="$WORK/readonly.kubeconfig" \
 	K8S_MCP_IT_NSREADER_KUBECONFIG="$WORK/ns-reader.kubeconfig" \
 	go -C "$ROOT" test -tags integration -count=1 -timeout 10m -v ${IT_GO_TEST_ARGS:-} ./test/integration/...

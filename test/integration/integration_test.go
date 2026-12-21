@@ -544,6 +544,21 @@ func twoContextKubeconfig(t *testing.T) string {
 	return path
 }
 
+// wantServerPrefix is "v1.37." for the node image kindest/node:v1.37.0@sha256:...
+// that run.sh created the cluster from (versions.env), so the expectation
+// follows the pin.
+func wantServerPrefix(t *testing.T) string {
+	t.Helper()
+	img := os.Getenv("K8S_MCP_IT_NODE_IMAGE")
+	ref, _, _ := strings.Cut(img, "@")
+	tag := ref[strings.LastIndex(ref, ":")+1:]
+	m := regexp.MustCompile(`^(v\d+\.\d+)\.\d+$`).FindStringSubmatch(tag)
+	if m == nil {
+		t.Fatalf("K8S_MCP_IT_NODE_IMAGE=%q has no vMAJOR.MINOR.PATCH tag", img)
+	}
+	return m[1] + "."
+}
+
 func TestContextAllowlistExcludesTheSecondContext(t *testing.T) {
 	p := start(t, twoContextKubeconfig(t), "--contexts", adminCtx)
 	var ctxs []struct {
@@ -582,9 +597,9 @@ func TestContextAllowlistExcludesTheSecondContext(t *testing.T) {
 		NodesNote string `json:"nodesNote"`
 	}
 	p.payload(t, "cluster_info", map[string]any{"context": adminCtx}, &ci)
-	if !strings.HasPrefix(ci.ServerVersion, "v1.34.") || ci.Nodes.Total != 1 || ci.Nodes.Ready != 1 ||
+	if !strings.HasPrefix(ci.ServerVersion, wantServerPrefix(t)) || ci.Nodes.Total != 1 || ci.Nodes.Ready != 1 ||
 		!ci.APIGroups.Flux || ci.APIGroups.Metrics || ci.NodesNote != "" {
-		t.Errorf("cluster_info = %+v, want v1.34.x, 1/1 nodes ready, flux=true, metrics=false", ci)
+		t.Errorf("cluster_info = %+v, want %sx, 1/1 nodes ready, flux=true, metrics=false", ci, wantServerPrefix(t))
 	}
 	var top struct {
 		Available bool   `json:"available"`
@@ -678,7 +693,7 @@ func TestNamespaceScopedIdentityDegradesGracefully(t *testing.T) {
 		NodesNote     string `json:"nodesNote"`
 	}
 	p.payload(t, "cluster_info", map[string]any{}, &ci)
-	if !strings.HasPrefix(ci.ServerVersion, "v1.34.") || !strings.Contains(ci.NodesNote, "forbidden by RBAC") {
+	if !strings.HasPrefix(ci.ServerVersion, wantServerPrefix(t)) || !strings.Contains(ci.NodesNote, "forbidden by RBAC") {
 		t.Errorf("cluster_info as ns-reader = %+v, want serverVersion and nodesNote 'cannot list nodes: forbidden by RBAC'", ci)
 	} else {
 		t.Logf("cluster_info: serverVersion=%s nodesNote=%q", ci.ServerVersion, ci.NodesNote)

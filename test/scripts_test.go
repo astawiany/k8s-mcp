@@ -152,6 +152,16 @@ func TestInstallerRejectsBadChecksum(t *testing.T) {
 	}
 }
 
+// kubectlVersion is KUBECTL_VERSION of versions.env.
+func kubectlVersion(t *testing.T) string {
+	t.Helper()
+	m := regexp.MustCompile(`(?m)^KUBECTL_VERSION=(\S+)$`).FindStringSubmatch(readFileT(t, filepath.Join(repoRoot(t), "versions.env")))
+	if m == nil {
+		t.Fatal("KUBECTL_VERSION missing from versions.env")
+	}
+	return m[1]
+}
+
 func TestInstallerAcceptsMatchingChecksum(t *testing.T) {
 	t.Run("kubectl", func(t *testing.T) {
 		payload := []byte("#!/bin/sh\necho fake kubectl\n")
@@ -163,7 +173,7 @@ func TestInstallerAcceptsMatchingChecksum(t *testing.T) {
 		if !exists(filepath.Join(e.bin, "kubectl")) {
 			t.Fatal("kubectl not installed")
 		}
-		if log := readFileT(t, filepath.Join(e.root, "curl.log")); !strings.Contains(log, "dl.k8s.io/release/v1.34.0/") {
+		if log := readFileT(t, filepath.Join(e.root, "curl.log")); !strings.Contains(log, "dl.k8s.io/release/v"+kubectlVersion(t)+"/") {
 			t.Fatalf("unexpected download URL: %s", log)
 		}
 	})
