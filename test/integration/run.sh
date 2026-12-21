@@ -322,8 +322,10 @@ for d in source-controller kustomize-controller helm-controller; do
 	k -n flux-system rollout status "deploy/$d" --timeout=240s
 done
 k -n broken rollout status deploy/healthy --timeout=180s
-poll 180 "crashloop waiting reason" '^CrashLoopBackOff$' -n broken pod -l app=crashloop \
-	-o jsonpath='{.items[0].status.containerStatuses[0].state.waiting.reason}'
+# Kubernetes 1.37 can leave the container in state terminated (STATUS "Error") between restarts, so
+# the CrashLoopBackOff waiting reason is not always visible; repeated restarts are what matters.
+poll 180 "crashloop restarts" '^([3-9]|[1-9][0-9]+)$' -n broken pod -l app=crashloop \
+	-o jsonpath='{.items[0].status.containerStatuses[0].restartCount}'
 poll 180 "oomkilled last termination" '^OOMKilled$' -n broken pod -l app=oomkilled \
 	-o jsonpath='{.items[0].status.containerStatuses[0].lastState.terminated.reason}'
 poll 180 "imagepull waiting reason" '^(ErrImagePull|ImagePullBackOff)$' -n broken pod -l app=imagepull \
