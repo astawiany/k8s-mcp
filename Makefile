@@ -1,6 +1,11 @@
 include versions.env
 export
 
+# Build, test and scan with the Go toolchain pinned in versions.env, whatever Go is installed (a
+# newer local Go once produced a binary with standard library advisories). CI sets
+# GOTOOLCHAIN=local to use the pinned Go it installed; an environment value wins over this default.
+GOTOOLCHAIN ?= go$(GO_VERSION)
+
 .PHONY: build lint test vuln integration
 .DEFAULT_GOAL := test
 
