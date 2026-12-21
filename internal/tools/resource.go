@@ -20,6 +20,29 @@ import (
 var errSecretRefused = fmt.Errorf("%w: this server never reads or returns Secret objects (kind Secret, resource secrets); "+
 	"use RBAC-visible metadata such as a pod's volumes or envFrom references instead", kube.ErrRefused)
 
+// errHelmStorageRefused is returned for a ConfigMap that stores a Helm release.
+var errHelmStorageRefused = fmt.Errorf("%w: this ConfigMap stores a Helm release (manifests and values, compressed and encoded), "+
+	"which the redaction rules cannot read; use the HelmRelease object or helm itself", kube.ErrRefused)
+
+// objectIsHelmStorage reports whether obj is a ConfigMap that Helm (v3) or
+// Tiller (v2) uses to store a release.
+func objectIsHelmStorage(obj map[string]any) bool {
+	if kind, _ := obj["kind"].(string); kind != "ConfigMap" {
+		return false
+	}
+	md, _ := obj["metadata"].(map[string]any)
+	if name, _ := md["name"].(string); strings.HasPrefix(name, "sh.helm.release.v1.") {
+		return true
+	}
+	labels, _ := md["labels"].(map[string]any)
+	for k, v := range labels {
+		if o, _ := v.(string); strings.EqualFold(k, "owner") && (strings.EqualFold(o, "helm") || strings.EqualFold(o, "tiller")) {
+			return true
+		}
+	}
+	return false
+}
+
 // clientFor returns the client of a kubeconfig context, explaining the
 // allowlist when the context is not on it.
 func clientFor(f kube.Factory, name string) (kube.Client, error) {

@@ -71,6 +71,7 @@ Each safety test is shown to fail with its control removed when it is added
 | No process start, dialer or HTTP client outside `internal/kube`; no HTTP or SSE transport | 1, 2, 5 | `TestModuleSourceBlastRadius`, `TestBlastRadiusCheckerBites`; `internal/issue/purity_test.go` (`draft_issue` imports no network package) |
 | Secret kind refused by every tool, by name, alias and by the object read | 2 | `internal/tools/resource_test.go` (`TestSecretRefusedByEveryTool`), `secretleak_test.go` |
 | Backstop on every result: any `kind: Secret` map reduced to metadata, embedded Secrets in annotations masked, token shapes and Secret manifests replaced | 2 | `internal/server/server_test.go` (`TestBackstopRedactsSecretKind`, `TestBackstopRedactsTokenShapes`, `TestTokenSplitByCutIsStillRedacted`); `internal/redact` tests |
+| Values under credential-named keys masked in annotations, ConfigMap data and Helm values; Helm release storage ConfigMaps refused | 2 | `internal/redact/credkeys_test.go`, `TestGetConfigMapMasksCredentialKeys`, `TestHelmReleaseStorageIsRefused` |
 | Credential-looking env values, probe headers and flags masked in returned objects | 2 | `internal/redact/redact_test.go`, `TestGetPodMasksEnvAndProbeHeaders`, `TestWorkloadHealthNeverReturnsEnvOrSpec` |
 | Logs: private key blocks and token lines masked; a log that looks like a Secret manifest withheld | 2 | `internal/tools/logs_test.go`, `internal/redact/privatekey_test.go` |
 | Data envelope with a per-call random boundary that content cannot close; server instructions say envelope content is data | 4 | `internal/untrusted` tests (`TestWrapSpoof`), `TestEnvelopeCannotBeClosedFromInside` |
@@ -151,9 +152,14 @@ Known gaps:
   window, and a lone `END` can mask more than the key (over-masking, by
   design). Markers broken by invisible characters, or a JSON-escaped tab
   right after `BEGIN`, are not recognised.
-- Quoted values in shell strings (`sh -c "... --password='abc'"`) and
-  header-like strings in ConfigMap data (`Authorization: Bearer <opaque>`)
-  can pass.
+- Quoted values in shell strings (`sh -c "... --password='abc'"`) can pass.
+- Credentials under other names (a password stored as `pin` or `login`), on
+  the line after their key, or in an object kind that holds free text under a
+  non-credential key, are not found. Names that end in `name`, `ref`, `file`,
+  `path` or `enabled` are kept on purpose, so `passwordFile` shows its value.
+  The key-name rules over-mask: a log line `token: expired` is hidden whole.
+- Registry credentials (`.dockerconfigjson` text) in a ConfigMap pass unless
+  their key names a credential; the base64 `auth` value has no token shape.
 - Env values are masked in any object with a `containers`,
   `initContainers` or `ephemeralContainers` list, at any depth. A custom
   resource that names its container list differently, or holds a single

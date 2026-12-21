@@ -127,3 +127,49 @@ func TestGetUnknownKind(t *testing.T) {
 		t.Errorf("want close matches:\n%s", text)
 	}
 }
+
+func TestGetConfigMapMasksCredentialKeys(t *testing.T) {
+	cm := kube.Object("v1", "ConfigMap", "a", "cfg")
+	cm["data"] = map[string]any{"DB_PASSWORD": "hunter2-plain", "LOG_LEVEL": "debug", "app.properties": "mode=fast\ndb.password=hunter3-plain\n"}
+	f := kube.SingleFakeFactory(kube.NewFakeClient(cm))
+	for _, tool := range []string{"get_resource", "list_resources"} {
+		args := map[string]any{"kind": "configmaps", "namespace": "a"}
+		if tool == "get_resource" {
+			args["name"] = "cfg"
+		}
+		body := servertest.Payload(t, callTool(t, f, tool, args))
+		for _, leak := range []string{"hunter2-plain", "hunter3-plain"} {
+			if strings.Contains(body, leak) {
+				t.Errorf("%s leaked %q:\n%s", tool, leak, body)
+			}
+		}
+	}
+	body := servertest.Payload(t, callTool(t, f, "get_resource", map[string]any{"kind": "configmaps", "namespace": "a", "name": "cfg"}))
+	if !strings.Contains(body, "debug") || !strings.Contains(body, "mode=fast") {
+		t.Errorf("harmless values lost:\n%s", body)
+	}
+}
+
+func helmStorage(name string) map[string]any {
+	cm := kube.Object("v1", "ConfigMap", "a", name)
+	cm["metadata"].(map[string]any)["labels"] = map[string]any{"owner": "helm", "status": "deployed"}
+	cm["data"] = map[string]any{"release": "H4sIAAAAAAAA-helm-release-payload"}
+	return cm
+}
+
+func TestHelmReleaseStorageIsRefused(t *testing.T) {
+	plain := kube.Object("v1", "ConfigMap", "a", "cfg")
+	plain["data"] = map[string]any{"k": "v"}
+	f := kube.SingleFakeFactory(kube.NewFakeClient(helmStorage("sh.helm.release.v1.web.v3"), plain))
+	for _, tool := range []string{"get_resource", "describe_resource"} {
+		res := callTool(t, f, tool, map[string]any{"kind": "configmaps", "namespace": "a", "name": "sh.helm.release.v1.web.v3"})
+		text := servertest.Text(t, res)
+		if !res.IsError || !strings.Contains(text, "Helm release") || strings.Contains(text, "helm-release-payload") {
+			t.Errorf("%s: want a Helm storage refusal without data:\n%s", tool, text)
+		}
+	}
+	body := servertest.Payload(t, callTool(t, f, "list_resources", map[string]any{"kind": "configmaps", "namespace": "a"}))
+	if strings.Contains(body, "sh.helm.release") || !strings.Contains(body, "cfg") || !strings.Contains(body, "omitted") {
+		t.Errorf("list must omit the release object, keep cfg and say so:\n%s", body)
+	}
+}

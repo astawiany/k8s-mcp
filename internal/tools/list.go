@@ -48,6 +48,8 @@ type listOut struct {
 	// Total is the server's estimate of all matching objects, when it gives one.
 	Total *int64 `json:"total,omitempty"`
 	Note  string `json:"note,omitempty"`
+	// Omitted counts Helm release storage ConfigMaps left out of Items.
+	Omitted int `json:"omitted,omitempty"`
 }
 
 func registerList(s *server.Server) {
@@ -104,6 +106,10 @@ func listResources(ctx context.Context, f kube.Factory, in listIn) (any, error) 
 		if objectIsSecret(obj) {
 			return nil, errSecretRefused
 		}
+		if objectIsHelmStorage(obj) {
+			out.Omitted++
+			continue
+		}
 		obj = redact.Workload(obj)
 		row := listRow{Name: str(obj, "metadata", "name"), Age: age(str(obj, "metadata", "creationTimestamp"), now), Status: rowStatus(r, obj)}
 		if r.Namespaced {
@@ -117,6 +123,9 @@ func listResources(ctx context.Context, f kube.Factory, in listIn) (any, error) 
 	if lr.RemainingItemCount != nil {
 		total := int64(len(lr.Items)) + *lr.RemainingItemCount
 		out.Total = &total
+	}
+	if out.Omitted > 0 {
+		out.Note = fmt.Sprintf("%d Helm release storage ConfigMaps are not listed (they hold encoded release data)", out.Omitted)
 	}
 	if out.Truncated {
 		out.Note = limits.Note(fmt.Sprintf("more than %d objects match", limit),

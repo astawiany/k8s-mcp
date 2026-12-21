@@ -363,3 +363,25 @@ func TestPodLogsOnlyNewlines(t *testing.T) {
 		}
 	}
 }
+
+func TestPodLogsMasksCredentialAssignmentLines(t *testing.T) {
+	log := "starting\ndb connect password=hunter2-plain\nAuthorization: Basic dXNlcjpodW50ZXIy\n" +
+		"authentication succeeded\ncache key=abc\ndone\n"
+	res := callTool(t, kube.SingleFakeFactory(logsClient(log)), "pod_logs", map[string]any{"namespace": "a", "pod": "web"})
+	var out logsOut
+	decode(t, res, &out)
+	body := servertest.Payload(t, res)
+	for _, leak := range []string{"hunter2-plain", "dXNlcjpodW50ZXIy"} {
+		if strings.Contains(body, leak) {
+			t.Errorf("%q leaked:\n%s", leak, body)
+		}
+	}
+	for _, keep := range []string{"authentication succeeded", "cache key=abc", "starting"} {
+		if !strings.Contains(out.Log, keep) {
+			t.Errorf("%q was masked:\n%s", keep, out.Log)
+		}
+	}
+	if out.RedactedLines != 2 {
+		t.Errorf("redactedLines = %d, want 2", out.RedactedLines)
+	}
+}

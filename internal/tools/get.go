@@ -76,5 +76,8 @@ func readObject(ctx context.Context, f kube.Factory, in objectIn) (readResult, e
 	if objectIsSecret(obj) {
 		return readResult{}, errSecretRefused
 	}
+	if objectIsHelmStorage(obj) {
+		return readResult{}, errHelmStorageRefused
+	}
 	return readResult{client: c, res: r, ns: ns, obj: redact.Workload(obj)}, nil
 }
