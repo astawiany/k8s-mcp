@@ -333,3 +333,15 @@ func TestCodeownersAndReadme(t *testing.T) {
 		}
 	}
 }
+
+// A local build must use the toolchain of versions.env, not whatever Go is
+// installed; an explicit GOTOOLCHAIN (CI sets "local") still wins.
+func TestMakefilePinsGoToolchain(t *testing.T) {
+	mk := readFileT(t, filepath.Join(repoRoot(t), "Makefile"))
+	if !strings.Contains(mk, "\nGOTOOLCHAIN ?= go$(GO_VERSION)\n") {
+		t.Error("Makefile lacks 'GOTOOLCHAIN ?= go$(GO_VERSION)'")
+	}
+	if !strings.Contains(mk, "include versions.env\nexport\n") {
+		t.Error("Makefile must include versions.env and export its variables")
+	}
+}
