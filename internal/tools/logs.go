@@ -160,7 +160,8 @@ func podLogs(ctx context.Context, f kube.Factory, in logsIn) (any, error) {
 		switch {
 		case l.masked:
 			out.RedactedLines++
-		case redact.EnvValue("", l.raw) == redact.Redacted || redact.EnvValue("", s) == redact.Redacted:
+		case redact.EnvValue("", l.raw) == redact.Redacted || redact.EnvValue("", s) == redact.Redacted ||
+			redact.CredentialLine(l.raw) || redact.CredentialLine(s):
 			s = redactedLine
 			out.RedactedLines++
 		case len(s) > lim.MaxLineLen:

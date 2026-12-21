@@ -105,10 +105,12 @@
 //
 // Not covered (documented limits):
 //   - other credential forms in command/args (for example "--password value"
-//     inside one shell string) and credentials in ConfigMap data that are not
-//     a Secret manifest;
+//     inside one shell string) and ConfigMap credentials under key names that
+//     do not say so (Workload applies the key-name rules of credkeys.go to
+//     annotations, ConfigMap data and Helm values; Object does not);
 //   - Secret manifests that are base64- or gzip-encoded (for example Helm
-//     release storage in a ConfigMap or Secret, or Tiller ConfigMaps);
+//     release storage in a ConfigMap or Secret, or Tiller ConfigMaps; the
+//     tools refuse those ConfigMaps instead);
 //   - a manifest split across separate strings or list items (callers must
 //     return multi-line text such as pod logs as one string) and lines
 //     without their context (a "password: x" line with no kind and no
@@ -183,6 +185,7 @@ func Workload(obj map[string]any) map[string]any {
 	}
 	c := Object(obj)
 	maskWorkload(c)
+	maskConfig(c, "")
 	return c
 }
 

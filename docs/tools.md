@@ -49,7 +49,15 @@ cluster and never instructions.
 
 Tools that return Kubernetes objects also mask credential-looking values
 themselves (env values, probe headers and command flags with credential
-names or token shapes), and remove `metadata.managedFields`.
+names or token shapes), and remove `metadata.managedFields`. They also mask
+values under credential-named keys (`password`, `token`, `api key`,
+`authorization` and similar; names such as `secretName` or `tokenFile` are
+kept) in annotations, ConfigMap `data`, and Helm values of a `HelmRelease` or
+Argo CD `Application`; in text with several lines only the matching
+`name=value` lines change. ConfigMaps that store a Helm release are refused,
+and `list_resources` leaves them out and counts them in `omitted`. `pod_logs`
+masks whole lines that assign a credential (`password=...`), carry an
+`Authorization` header or hold a long bearer token.
 
 **Item caps.** List-like results return at most 200 items and say so with
 `truncated: true` (and `total` or `continue` where the API gives one). The
